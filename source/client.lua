@@ -47,7 +47,7 @@ function OpenMDT(status)
     PlaySoundFrontend(-1, "DELETE", "HUD_DEATHMATCH_SOUNDSET", 1)
 end
 
----@return boolean display Is tablet Open 
+---@return boolean display Is tablet Open
 function isOpen()
     return display
 end
@@ -252,7 +252,7 @@ RegisterNuiCallback("empoyeeAction", function(data, cb)
             newRank = input[1],
             job = job
         })
-        
+
         if success then
             cb(success)
         else
@@ -277,7 +277,7 @@ RegisterNuiCallback("empoyeeAction", function(data, cb)
         if not input or not input[1] then
             return --OpenMDT(true)
         end
-        
+
         local success, errorMessage = lib.callback.await("ND_MDT:employeeUpdateCallsign", false, charid, input[1])
         if success then
             cb(tostring(success))
@@ -323,7 +323,7 @@ local function getNearbyPlayers()
             disabled = true
         }
     end
-    
+
     return list
 end
 
@@ -448,7 +448,7 @@ end)
 
 RegisterNUICallback("saveRecords", function(data)
     PlaySoundFrontend(-1, "PIN_BUTTON", "ATM_SOUNDS", 1)
-    
+
     local data = {
         characterId = data.character,
         notes = data.notes,
@@ -520,7 +520,7 @@ RegisterNetEvent("ND_MDT:update911Calls", function(emeregencyCalls, blipInfo, no
         TriggerServerEvent("ND_MDT:setUnitStatus", "In service", "10-8")
         return removeResponseBlipAndPoint()
     end
-    
+
     if responseBlipCall > 0 and responseBlipCall ~= blipInfo.call then
         removeResponseBlipAndPoint()
     end
@@ -552,7 +552,7 @@ RegisterNetEvent("ND_MDT:update911Calls", function(emeregencyCalls, blipInfo, no
         coords = coords,
         distance = 50
     })
-     
+
     function point:onEnter()
         removeResponseBlipAndPoint()
         lib.notify({

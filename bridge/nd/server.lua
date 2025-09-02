@@ -1,6 +1,15 @@
 local NDCore = exports["ND_Core"]
 local Bridge = {}
 
+-- Alpha
+
+-- Framework-specific character unload handler
+function Bridge.onCharacterUnloaded(callback)
+    AddEventHandler("ND:characterUnloaded", callback)
+end
+
+-- Alpha
+
 SetTimeout(500, function()
     NDCore:loadSQL({
         "bridge/nd/database/bolos.sql",
@@ -29,7 +38,7 @@ local function queryDatabaseProfiles(first, last)
         local firstname = (item.firstname or ""):lower()
         local lastname = (item.lastname or ""):lower()
 
-        if first ~= "" and firstname:find(first) or last ~= "" and lastname:find(last) then            
+        if first ~= "" and firstname:find(first) or last ~= "" and lastname:find(last) then
             profiles[item.charid] = {
                 firstName = item.firstname,
                 lastName = item.lastname,
@@ -337,10 +346,10 @@ function Bridge.viewEmployees(src, search)
             if ply.id == info.charid then
                 local job, jobInfo = getPermsFromGroups(ply.groups)
                 if not config.policeAccess[job] then goto next end
-                
+
                 local metadata = ply.metadata
                 if not filterEmployeeSearch(ply, metadata, search or "") then goto next end
-                
+
                 employees[#employees+1] = {
                     source = ply.source,
                     charId = ply.id,
@@ -357,7 +366,7 @@ function Bridge.viewEmployees(src, search)
                 goto next
             end
         end
-        
+
         local groups = info.groups and json.decode(info.groups) or {}
         local job, jobInfo = getPermsFromGroups(groups)
 
@@ -365,7 +374,7 @@ function Bridge.viewEmployees(src, search)
 
         local metadata = info.metadata and json.decode(info.metadata) or {}
         if not filterEmployeeSearch(info, metadata, search or "") then goto next end
-        
+
         employees[#employees+1] = {
             charId = info.charid,
             first = info.firstname,
@@ -390,7 +399,7 @@ function Bridge.employeeUpdateCallsign(src, charid, callsign)
     if not player then
         return false, "An issue occured try again later!"
     end
-    
+
     if not tonumber(callsign) then
         return false, "Callsign must be a number!"
     end
@@ -453,7 +462,7 @@ function Bridge.employeeUpdateCallsign(src, charid, callsign)
     end
 
     characterMetadata.callsign = callsign
-    
+
     MySQL.update.await("UPDATE nd_characters SET `metadata` = ? WHERE charid = ?", {
         json.encode(characterMetadata),
         charid

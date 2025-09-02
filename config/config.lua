@@ -14,7 +14,7 @@ config = {
         ["lsfd"] = true
     },
 
-    
+
     -- blip colors.
     vehicleBlips = {
         ["police"] = 3,
@@ -49,5 +49,5 @@ config = {
             return 422
         end
     end
-    
+
 }

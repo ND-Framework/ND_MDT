@@ -38,6 +38,6 @@ client_scripts {
 
 dependencies {
     "oxmysql",
-    "ox_inventory",
+    --"ox_inventory",
     "ox_lib"
 }
