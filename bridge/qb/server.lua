@@ -819,9 +819,7 @@ if GetResourceState("qb-houses") == "started" then
 
         local houseName = string.lower(table.concat(args, " "))
 
-        print(houseName)
         local houseData = MySQL.query.await('SELECT coords FROM houselocations WHERE name = ?', {houseName})
-        print(json.encode(houseData))
 
         if not houseData or #houseData == 0 then
             TriggerClientEvent('QBCore:Notify', source, 'House not found: ' .. houseName, 'error')
