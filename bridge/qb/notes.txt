@@ -1,0 +1,107 @@
+# QBCore Integration Notes
+
+## Weapon Registration Integration for qb-inventory
+
+If you are using qb-inventory instead of ox_inventory, you need to manually add weapon registration to your qb-inventory.
+
+### Installation Steps:
+
+1. Open your `qb-inventory/server/functions.lua` file
+2. Find the `AddItem` function (around line 667-774)
+3. Locate the weapon handling section that looks like this:
+
+```lua
+if itemInfo.type == 'weapon' then
+    if not inventory[slot].info.serie then
+        inventory[slot].info.serie = tostring(QBCore.Shared.RandomInt(2) .. QBCore.Shared.RandomStr(3) .. QBCore.Shared.RandomInt(1) .. QBCore.Shared.RandomStr(2) .. QBCore.Shared.RandomInt(3) .. QBCore.Shared.RandomStr(4))
+    end
+    if not inventory[slot].info.quality then
+        inventory[slot].info.quality = 100
+    end
+end
+```
+
+4. Replace that section with this enhanced version:
+
+```lua
+if itemInfo.type == 'weapon' then
+    if not inventory[slot].info.serie then
+        inventory[slot].info.serie = tostring(QBCore.Shared.RandomInt(2) .. QBCore.Shared.RandomStr(3) .. QBCore.Shared.RandomInt(1) .. QBCore.Shared.RandomStr(2) .. QBCore.Shared.RandomInt(3) .. QBCore.Shared.RandomStr(4))
+    end
+    if not inventory[slot].info.quality then
+        inventory[slot].info.quality = 100
+    end
+
+    -- MDT Weapon Registration with duplicate check
+    if player and inventory[slot].info.serie then
+        local success, result = pcall(function()
+            return exports['ND_MDT']:registerWeapon(identifier, itemInfo.label, inventory[slot].info.serie)
+        end)
+        if not success then
+            print('[qb-inventory] Failed to register weapon in MDT:', result)
+        end
+    end
+end
+```
+
+### What this does:
+
+- Automatically registers weapons in the MDT database when they are added to a player's inventory
+- Includes duplicate check to prevent re-registering the same weapon serial number
+- Uses the weapon's serial number, label, and player information
+- Includes error handling to prevent inventory issues if MDT is not available
+- Only registers weapons for actual players (not for inventories or drops)
+
+### Requirements:
+
+- Make sure ND_MDT resource is started before qb-inventory
+- The player must be online when receiving the weapon
+- The weapon must have a valid serial number
+
+### Notes:
+
+- This integration works for all weapons added through the AddItem function
+- Weapons added through other methods may not be automatically registered
+- You can verify registration by checking the weapons section in the MDT interface
+
+🐞 KNOWN BUGS
+1-)
+Bug Report: Only the Last Added Record Is Saved on "Save All Changes"
+
+Description:
+When multiple records are added in the "Records" section (e.g., 5 records), and then "Save All Changes" is clicked, only the last record added gets saved. The previously added records are not persisted unless "Save All Changes" is clicked after each individual record addition.
+
+Steps to Reproduce:
+
+Go to the Records section.
+
+Add multiple records (e.g., 5 records) without clicking "Save All Changes" after each addition.
+
+Click "Save All Changes" only once after adding all the records.
+
+Refresh or revisit the page.
+
+Expected Result:
+All added records should be saved when "Save All Changes" is clicked once.
+
+Actual Result:
+Only the last added record is saved; the others are lost.
+
+2-)
+Important Notice About License Dates
+
+**WARNING**: The license system currently does not implement proper date/time management.
+
+The timestamp data for licenses (issued date, expiry date, etc.) should be considered as **random/placeholder data** and not reliable for actual license validation or expiry checking.
+
+### Current Limitations:
+- License dates are generated but not validated
+- No automatic expiry system is implemented
+- Timestamps are for display/record purposes only
+- No background job checks for expired licenses
+
+### Recommendations:
+- Treat all license dates as informational only
+- Do not rely on expiry dates for game mechanics
+- Consider implementing proper date validation if needed for your server
+- Manual license management is recommended until proper date system is implemented

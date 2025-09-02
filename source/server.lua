@@ -74,14 +74,19 @@ AddEventHandler("playerDropped", function()
 end)
 
 -- Remove unit from activeUnits if they change character without going 10-7.
-AddEventHandler("ND:characterUnloaded", function(src)
+-- AddEventHandler("ND:characterUnloaded", function(src)
+--     if not activeUnits[src] then return end
+--     activeUnits[src] = nil
+--     TriggerClientEvent("ND_MDT:updateUnitStatus", -1, activeUnits)
+-- end)
+Bridge.onCharacterUnloaded(function(src)
     if not activeUnits[src] then return end
     activeUnits[src] = nil
     TriggerClientEvent("ND_MDT:updateUnitStatus", -1, activeUnits)
 end)
 
 -- This will just send all the current calls to the client.
-lib.callback.register("ND_MDT:getUnitStatus", function(source)
+lib.callback.register("ND_MDT:get911Calls", function(source)
     return emeregencyCalls
 end)
 
@@ -209,7 +214,7 @@ RegisterNetEvent("ND_MDT:saveRecords", function(data)
             if fine > charge.fine then
                 fine = charge.fine
             end
-            Bridge.createInvoice(data.characterId, fine)
+            Bridge.createInvoice(data.characterId, fine, src)
         end
 
         characterCharges[#characterCharges+1] = {
@@ -230,14 +235,16 @@ RegisterNetEvent("ND_MDT:saveRecords", function(data)
     MySQL.insert("INSERT INTO nd_mdt_records (`character`, records) VALUES (?, ?)", {data.characterId, json.encode(records)})
 end)
 
-exports.ox_inventory:registerHook("createItem", function(payload)
-    local metadata = payload.metadata
-    if payload.item.weapon and metadata.registered then
-        local player = Bridge.getPlayerInfo(payload.inventoryId)
-        MySQL.insert("INSERT INTO `nd_mdt_weapons` (`character`, `weapon`, `serial`, `owner_name`) VALUES (?, ?, ?, ?)", {player.characterId, payload.item.label, metadata.serial, metadata.registered})
-    end
-    return metadata
-end)
+if GetResourceState("ox_inventory") == "started" then
+    exports.ox_inventory:registerHook("createItem", function(payload)
+        local metadata = payload.metadata
+        if payload.item.weapon and metadata.registered then
+            local player = Bridge.getPlayerInfo(payload.inventoryId)
+            MySQL.insert("INSERT INTO `nd_mdt_weapons` (`character`, `weapon`, `serial`, `owner_name`) VALUES (?, ?, ?, ?)", {player.characterId, payload.item.label, metadata.serial, metadata.registered})
+        end
+        return metadata
+    end)
+end
 
 ---Save a weapon to the MDT weapons DB
 ---@param playerID number Player Server ID
@@ -248,6 +255,14 @@ local function registerWeapon(playerID, weaponLabel, serialNumber)
         print('[^4WARNING^7] Missing parameters for ^8registerWeapon()^8', string.format("ID: %s, Label: %s, Serial: %s", tostring(playerID) or "nil", weaponLabel or "nil", serialNumber or "nil"))
         return
     end
+
+    -- Check if weapon with this serial already exists in database
+    local existingWeapon = MySQL.query.await("SELECT id FROM nd_mdt_weapons WHERE serial = ?", {serialNumber})
+    if existingWeapon and #existingWeapon > 0 then
+        -- print('[^3INFO^7] Weapon with serial ^8' .. serialNumber .. '^7 already exists in MDT database. Skipping registration.')
+        return
+    end
+
     local player = Bridge.getPlayerInfo(playerID)
     MySQL.insert(
         "INSERT INTO `nd_mdt_weapons` (`character`, `weapon`, `serial`, `owner_name`) VALUES (?, ?, ?, ?)",
@@ -258,6 +273,7 @@ local function registerWeapon(playerID, weaponLabel, serialNumber)
             player.firstName .. " " .. player.lastName
         }
     )
+    -- print('[^2SUCCESS^7] Weapon ^8' .. weaponLabel .. '^7 with serial ^8' .. serialNumber .. '^7 registered to MDT database.')
 end
 
 exports("registerWeapon", registerWeapon)
@@ -266,12 +282,12 @@ exports("registerWeapon", registerWeapon)
 lib.callback.register("ND_MDT:weaponSerialSearch", function(source, searchBy, search)
     local player = Bridge.getPlayerInfo(source)
     if not config.policeAccess[player.job] or not search then return false end
-    
+
     local query = "SELECT * FROM nd_mdt_weapons WHERE serial RLIKE(?)"
     if searchBy == "owner" then
         query = "SELECT * FROM nd_mdt_weapons WHERE `character` = ?"
     end
-    
+
     local weapons = {}
     local result = MySQL.query.await(query, {search})
     for i=1, #result do
@@ -321,7 +337,7 @@ RegisterNetEvent("ND_MDT:createBolo", function(data)
     local src = source
     local player = Bridge.getPlayerInfo(src)
     if not config.policeAccess[player.job] and not config.fireAccess[player.job] then return end
-    
+
     if data.type == "person" and data.character then
         data.img = Bridge.getPlayerImage(data.character)
     end

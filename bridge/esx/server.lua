@@ -1,6 +1,15 @@
 local ESX = exports["es_extended"]:getSharedObject()
 local Bridge = {}
 
+-- Alpha
+
+-- Framework-specific character unload handler
+function Bridge.onCharacterUnloaded(callback)
+    AddEventHandler("esx:playerLogout", callback)
+end
+
+-- Alpha
+
 --[[ NEEDS TO BE CREATED ]]
 -- SetTimeout(500, function()
 --     NDCore:loadSQL({
